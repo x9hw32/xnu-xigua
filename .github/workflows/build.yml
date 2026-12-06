@@ -1,0 +1,64 @@
+name: Build HakiOS for op5943l1
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  uefi-loader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM and Python 3.12+
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm python3
+
+      - name: Copy op5943l1 board package
+        run: cp -R boards/op5943l1 hakios-xnu-kernel/arch/arm64/boot/dts/op5943l1
+
+      - name: Build OpenDuet, loader.efi, and OpenLaunchd
+        run: |
+          mkdir -p out
+          python3 -c "import sys; sys.path.insert(0, 'xnu-opencore'); from pathlib import Path; from Library import OcDuetLib; OcDuetLib.build(Path('out/OpenDuet.bin'))"
+          (cd hakios-xnu-kernel && LOADER_BASE=0xC0000000 LOADER_CFLAGS="-DPAYLOAD_BASE=0xE8000000ULL" bash arch/arm64/boot/build.sh)
+          cp hakios-xnu-kernel/arch/arm64/boot/loader.efi out/loader.efi
+          (cd xnu-opencore && python3 -c "from pathlib import Path; from Library import OcRamDiskLib; OcRamDiskLib.build_launchd(Path('../hakios-xnu-kernel'), Path('../out/launchd'))")
+          ls -lh out/
+
+      - name: Upload UEFI & loader artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: op5943l1-uefi-loader
+          path: out/
+
+  kernel:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup macOS dependencies
+        run: |
+          bash hakios-xnu-kernel/scripts/setup-macos.sh --install
+          export PATH="$(brew --prefix python@3.12)/libexec/bin:$(brew --prefix llvm)/bin:$PATH"
+          python3 --version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Copy op5943l1 board package and build kernel
+        run: |
+          export PATH="$(brew --prefix python@3.12)/libexec/bin:$(brew --prefix llvm)/bin:$PATH"
+          cp -R boards/op5943l1 hakios-xnu-kernel/arch/arm64/boot/dts/op5943l1
+          cd hakios-xnu-kernel
+          bash kernel/build.sh
+          mkdir -p ../out
+          cp ../xnu-*/BUILD/obj/mach.development.bcm2837 ../out/kernel
+          ls -lh ../out/kernel
+
+      - name: Upload kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: op5943l1-kernel
+          path: out/kernel

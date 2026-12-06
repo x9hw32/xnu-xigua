@@ -1,0 +1,54 @@
+/dts-v1/;
+
+// OnePlus PJA110. Started by tools/boards.py new from android.dts.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "op5943l1";                      // what the loader puts in /chosen/darwin-board
+	description = "OnePlus PJA110";
+	soc = "sm8550";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// The panel: qcom,mdss_dsi_panel_AA536_P_3_A0001_dsc_cmd ("AA536 P 3 A0001 dsc cmd mode panel")
+	backlight {
+		type = "soft";                 // HakiOS OpenCore: "dcs" once soc.dtsi has gcc-disp-ahb-cbcr, dispcc-mdss-gdscr, dispcc-mdss-ahb-cbcr
+		// what the panel's node says, for then:
+		// type = "dcs";
+		// panel-mode = "command";
+		// min = <1>;
+		// max = <4095>;
+		// bytes = <2>;
+		// byte-order = "msb-first";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8550's RTC";
+	};
+
+	// The flashlight's part on the PMIC, for the feature "torch-pm8350c": the flash LED module and that
+	// PMIC's temperature alarm, each as SPMI slave << 8 | the high byte of its registers.
+	torch {
+		flash = <0x1ee>;
+		alarm = <0x10a>;
+	};
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <108>;
+	};
+
+	loader {
+		fb-base = <0xB8000000>;       // the device tree's splash region
+	};
+
+	boot {
+		fastboot-product = "op5943l1";
+		cpus = <1>;
+		bootargs = "console_scale=2", "launchd_unsecure_cache=1", "thermal=0";
+	};
+};
