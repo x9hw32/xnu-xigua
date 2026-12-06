@@ -48,7 +48,7 @@ jobs:
 
       - name: Setup macOS dependencies
         run: |
-          brew install lld
+          brew install lld autoconf automake
           export PATH="$(brew --prefix lld)/bin:$(brew --prefix llvm)/bin:$(brew --prefix python@3.12)/libexec/bin:$PATH"
           bash hakios-xnu-kernel/scripts/setup-macos.sh --install
           python3 --version
