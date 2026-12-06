@@ -7,9 +7,14 @@
 	description = "OnePlus PJA110";
 	soc = "sm8550";
 
-	// Nothing yet: a feature is listed once its driver has been seen to work on this board
-	// (Documentation/porting.md goes through them in the order to try).
-	features = <>;
+	features = "cpufreq-epss", "buttons-pmic";
+
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8550's power-on block";
+		volume-up = <0x18d>;
+		volume-up-name = "GPIO6 of the PM8550";
+	};
 
 	// The panel: qcom,mdss_dsi_panel_AA536_P_3_A0001_dsc_cmd ("AA536 P 3 A0001 dsc cmd mode panel")
 	backlight {
@@ -48,7 +53,7 @@
 
 	boot {
 		fastboot-product = "op5943l1";
-		cpus = <1>;
-		bootargs = "console_scale=2", "launchd_unsecure_cache=1", "thermal=0";
+		cpus = <8>;
+		bootargs = "console_scale=2", "launchd_unsecure_cache=1", "thermal=0", "cpufreq=1", "buttons=1";
 	};
 };
